@@ -182,6 +182,7 @@ details.how summary:hover, details.how[open] summary { color: var(--text); }
 details.how > :not(summary) { font-size: 15px; }
 details.how ol, details.how ul { padding-left: 20px; }
 details.how li { margin: 6px 0; }
+.cmp td.same { text-align: center; }
 .fnum { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.88em; font-weight: 600; }
 </style>
 </head>
@@ -688,7 +689,7 @@ details.how li { margin: 6px 0; }
     <div class="tablescroll"><table class="cmp">
       <thead><tr><th>Topic</th><th>Closest in Qwen3.8-Flash-Next</th><th>Closest in Qwen4-35B-A3B</th></tr></thead>
       <tbody>
-        <tr><td>Japanese</td><td>Korean, Turkish, Chinese</td><td>Korean, Turkish, Hindi</td></tr><tr><td>Korean</td><td>Japanese, Turkish, Hindi</td><td>Japanese, Turkish, Hindi</td></tr><tr><td>Polish</td><td>Czech, Ukrainian, Russian</td><td>Czech, Ukrainian, Russian</td></tr><tr><td>Dutch</td><td>German, Swedish, Czech</td><td>German, Swedish, Czech</td></tr><tr><td>Arabic</td><td>Hindi, Turkish, English</td><td>Hindi, Turkish, Italian</td></tr><tr><td>PHP</td><td>Ruby, Lua, JavaScript</td><td>Ruby, Lua, JavaScript</td></tr><tr><td>Python</td><td>Ruby, JavaScript, Lua</td><td>JavaScript, TypeScript, Go</td></tr><tr><td>C</td><td>C++, Go, Lua</td><td>C++, Go, Rust</td></tr><tr><td>JSON</td><td>YAML, XML, Markdown table</td><td>YAML, XML, Markdown table</td></tr>
+        <tr><td>Japanese</td><td>Korean, Turkish, Chinese</td><td>Korean, Turkish, Hindi</td></tr><tr><td>Korean</td><td colspan="2" class="same">Japanese, Turkish, Hindi <span class="muted">· same in both</span></td></tr><tr><td>Polish</td><td colspan="2" class="same">Czech, Ukrainian, Russian <span class="muted">· same in both</span></td></tr><tr><td>Dutch</td><td colspan="2" class="same">German, Swedish, Czech <span class="muted">· same in both</span></td></tr><tr><td>Arabic</td><td>Hindi, Turkish, English</td><td>Hindi, Turkish, Italian</td></tr><tr><td>PHP</td><td colspan="2" class="same">Ruby, Lua, JavaScript <span class="muted">· same in both</span></td></tr><tr><td>Python</td><td>Ruby, JavaScript, Lua</td><td>JavaScript, TypeScript, Go</td></tr><tr><td>C</td><td>C++, Go, Lua</td><td>C++, Go, Rust</td></tr><tr><td>JSON</td><td colspan="2" class="same">YAML, XML, Markdown table <span class="muted">· same in both</span></td></tr>
       </tbody>
     </table></div>
     <details class="how"><summary>How this was worked out</summary>
