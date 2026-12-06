@@ -182,7 +182,11 @@ details.how summary:hover, details.how[open] summary { color: var(--text); }
 details.how > :not(summary) { font-size: 15px; }
 details.how ol, details.how ul { padding-left: 20px; }
 details.how li { margin: 6px 0; }
-.cmp td.same { text-align: center; }
+.nn tr.split td { padding-bottom: 2px; }
+.nn tr.split2 td { padding-top: 2px; }
+.nn td:last-child { width: 1%; white-space: nowrap; }
+.nn tr.split2 td:first-child { color: var(--text); }
+.nn { max-width: 680px; }
 .fnum { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.88em; font-weight: 600; }
 </style>
 </head>
@@ -686,10 +690,10 @@ details.how li { margin: 6px 0; }
 
     <h3>4. Routing rebuilds the family tree of languages</h3>
     <p>Nobody told either model which languages are related. Yet their routing puts Polish next to Czech, Ukrainian and Russian, Dutch next to German and Swedish, and C next to C++. Both models agree, as the table shows. The most interesting case is Japanese. Its closest match is Korean in both models, then Turkish. Chinese, whose characters Japanese writing borrows, only comes 3rd in Flash-Next and 4th in Qwen4. Japanese, Korean and Turkish share no script, but they share grammar: the verb goes last, and words are built by stacking suffixes.</p>
-    <div class="tablescroll"><table class="cmp">
-      <thead><tr><th>Topic</th><th>Closest in Qwen3.8-Flash-Next</th><th>Closest in Qwen4-35B-A3B</th></tr></thead>
+    <div class="tablescroll"><table class="cmp nn">
+      <thead><tr><th>Topic</th><th>Closest three</th><th>Model</th></tr></thead>
       <tbody>
-        <tr><td>Japanese</td><td>Korean, Turkish, Chinese</td><td>Korean, Turkish, Hindi</td></tr><tr><td>Korean</td><td colspan="2" class="same">Japanese, Turkish, Hindi <span class="muted">· same in both</span></td></tr><tr><td>Polish</td><td colspan="2" class="same">Czech, Ukrainian, Russian <span class="muted">· same in both</span></td></tr><tr><td>Dutch</td><td colspan="2" class="same">German, Swedish, Czech <span class="muted">· same in both</span></td></tr><tr><td>Arabic</td><td>Hindi, Turkish, English</td><td>Hindi, Turkish, Italian</td></tr><tr><td>PHP</td><td colspan="2" class="same">Ruby, Lua, JavaScript <span class="muted">· same in both</span></td></tr><tr><td>Python</td><td>Ruby, JavaScript, Lua</td><td>JavaScript, TypeScript, Go</td></tr><tr><td>C</td><td>C++, Go, Lua</td><td>C++, Go, Rust</td></tr><tr><td>JSON</td><td colspan="2" class="same">YAML, XML, Markdown table <span class="muted">· same in both</span></td></tr>
+        <tr class="split"><td rowspan="2">Japanese</td><td>Korean, Turkish, Chinese</td><td class="muted">Flash-Next</td></tr><tr class="split2"><td>Korean, Turkish, Hindi</td><td class="muted">Qwen4</td></tr><tr><td>Korean</td><td>Japanese, Turkish, Hindi</td><td class="muted">both</td></tr><tr><td>Polish</td><td>Czech, Ukrainian, Russian</td><td class="muted">both</td></tr><tr><td>Dutch</td><td>German, Swedish, Czech</td><td class="muted">both</td></tr><tr class="split"><td rowspan="2">Arabic</td><td>Hindi, Turkish, English</td><td class="muted">Flash-Next</td></tr><tr class="split2"><td>Hindi, Turkish, Italian</td><td class="muted">Qwen4</td></tr><tr><td>PHP</td><td>Ruby, Lua, JavaScript</td><td class="muted">both</td></tr><tr class="split"><td rowspan="2">Python</td><td>Ruby, JavaScript, Lua</td><td class="muted">Flash-Next</td></tr><tr class="split2"><td>JavaScript, TypeScript, Go</td><td class="muted">Qwen4</td></tr><tr class="split"><td rowspan="2">C</td><td>C++, Go, Lua</td><td class="muted">Flash-Next</td></tr><tr class="split2"><td>C++, Go, Rust</td><td class="muted">Qwen4</td></tr><tr><td>JSON</td><td>YAML, XML, Markdown table</td><td class="muted">both</td></tr>
       </tbody>
     </table></div>
     <details class="how"><summary>How this was worked out</summary>
