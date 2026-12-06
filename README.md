@@ -16,15 +16,15 @@ Which experts light up inside a mixture-of-experts (MoE) LLM, and for what? A br
 
 ## Findings
 
-- **The router knows the topic.** From the routing of one answer alone, a no-training classifier names the right topic out of 64 for 76–78% of answers (chance: 1.6%) and the right family for 94–95%.
-- **The middle of the model forgets the topic, not the kind of text.** Per layer, the topic is easy to read at the start and the end, and drops to 35–40% in the middle, while the family stays at about 88%.
-- **Routing rebuilds the language family tree.** Polish sits next to Czech, Ukrainian and Russian, Dutch next to German and Swedish. Japanese is closest to Korean, then Turkish (same grammar, different scripts), ahead of Chinese.
-- **Experts really specialise.** About 40% of routed experts have one clear topic in both models. The sharpest, Flash-Next's L47.E174, fires 948× more on Dutch than on anything else. Qwen4's sharpest, L19.E62, fires 362× more on HTML/CSS.
-- **Flash-Next has twin layers, Qwen4 does not.** In Flash-Next, expert E at layer L does the same job as expert E at L+16 for layers 8–23 (82–93% label match, ~4% at any other offset), and the per-layer topic curve repeats at the same offset (r = 0.99). That fits depth up-scaling. Qwen4-35B-A3B shows no such copy.
-- **Both models draw the same topic map.** Topic-to-topic routing similarity correlates at r = 0.98 across the two models. PHP sits next to Ruby, Lua and JavaScript in both, and Polish next to Czech, Ukrainian and Russian.
-- **Full-attention layers are more specialised.** Both use hybrid attention: every 4th layer is full attention, the rest are linear attention (GatedDeltaNet). In both, the MoE blocks in the full-attention layers have more experts with a clear topic (45% vs 39% and 48% vs 42%). Suggestive, not proven.
-- **Language experts sit at the end.** Human-language specialists pile up in the last quarter of both models, where the next word is chosen.
-- **No topic gets a private path.** A topic sends only ~29% of its traffic to its own or its family's experts, in both models. PHP: 2–3% to pure-PHP experts, 42% to experts shared by all code.
+- **Flash-Next was grown by copying layers; Qwen4 was not.** In Flash-Next, expert E at layer L does the same job as expert E at L+16 for layers 8–23 (82–93% label match, ~4% at any other offset), and their router weights match (cosine 0.84–0.93 vs ~0.3). That fits depth up-scaling. Qwen4-35B-A3B shows no such copy.
+- **Experts specialise, well beyond chance.** About 40% of routed experts have one clear topic. With shuffled topic labels the same rules find 0.1–0.2%. The sharpest are near-exclusive (Flash-Next L47.E174 on Dutch, Qwen4 L19.E62 on HTML/CSS); their "948×" and "362×" depend on a smoothing constant, so treat them as a ranking.
+- **Routing tracks content, not only language.** For an answer in Japanese, the answer with the most similar routing is often the same story in another language (68% in Flash-Next, 42% in Qwen4). Routing carries the topic about as well as the raw text does (76–78% vs 82–83% on 64 topics), and better on subjects (96% vs 72–75%).
+- **The middle of the model forgets the topic, not the kind of text.** Per layer, the topic is easy to read at the start and end and drops to 35–40% in the middle, while the family stays at about 88%.
+- **Language neighbours follow the family tree.** Polish sits next to Czech, Ukrainian and Russian, Dutch next to German and Swedish, Japanese next to Korean, then Turkish.
+- **Full-attention layers look more specialised** in both hybrid-attention models (45% vs 39% and 48% vs 42%). Suggestive, not proven.
+- **No topic gets a private path.** A topic sends only ~29% of its traffic to its own or its family's experts. PHP: 2–3% to pure-PHP experts, 42% to experts shared by all code.
+
+What this is not: there are no ablations, so nothing here shows an expert *causes* a behaviour, and the data is 8 prompts per topic, counted per answer rather than per token. Each finding on the page has a "How this was worked out" note with its controls.
 
 ## Is Qwen4-35B-A3B really 35B?
 
