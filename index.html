@@ -163,7 +163,7 @@ footer { margin-top: 64px; padding-top: 12px; border-top: 1px solid var(--border
 .bar .seg { gap: 16px; }
 .bar label { display: flex; gap: 8px; align-items: baseline; color: var(--text-3); }
 section[data-tab] { display: none; }
-body[data-tab="overview"] section[data-tab="overview"], body[data-tab="differences"] section[data-tab="differences"], body[data-tab="methodology"] section[data-tab="methodology"] { display: block; }
+body[data-tab="overview"] section[data-tab="overview"], body[data-tab="findings"] section[data-tab="findings"], body[data-tab="differences"] section[data-tab="differences"], body[data-tab="methodology"] section[data-tab="methodology"] { display: block; }
 body:not([data-tab="overview"]) #modelpick { visibility: hidden; }
 body[data-model="flash"] [data-only="qwen4"], body[data-model="qwen4"] [data-only="flash"] { display: none; }
 section > p, section > ul, section > h2, section > h3, section > .prose, [data-only] > p, [data-only] > ul, [data-only] > h2, [data-only] > h3 { max-width: 680px; }
@@ -175,6 +175,14 @@ section > p, section > ul, section > h2, section > h3, section > .prose, [data-o
 .qbars .f { height: 100%; }
 .qbars .v { text-align: right; color: var(--text-2); }
 .qbars .h { grid-column: 1 / -1; color: var(--text-2); margin-top: 8px; }
+
+details.how { max-width: 680px; margin: 4px 0 32px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+details.how summary { cursor: pointer; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; color: var(--text-2); padding: 10px 0; list-style-position: inside; }
+details.how summary:hover, details.how[open] summary { color: var(--text); }
+details.how > :not(summary) { font-size: 15px; }
+details.how ol, details.how ul { padding-left: 20px; }
+details.how li { margin: 6px 0; }
+.fnum { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.88em; font-weight: 600; }
 </style>
 </head>
 <body data-tab="overview" data-model="flash">
@@ -188,6 +196,7 @@ section > p, section > ul, section > h2, section > h3, section > .prose, [data-o
   <nav class="bar" id="bar">
     <span class="seg" id="tab" role="tablist">
       <button data-v="overview" aria-pressed="true">Overview</button>
+      <button data-v="findings" aria-pressed="false">Findings</button>
       <button data-v="differences" aria-pressed="false">Differences</button>
       <button data-v="methodology" aria-pressed="false">Methodology</button>
     </span>
@@ -476,6 +485,230 @@ section > p, section > ul, section > h2, section > h3, section > .prose, [data-o
     </div>
   </section>
 
+
+  <section data-tab="findings">
+    <h2>Findings</h2>
+    <p>Five results that go beyond naming experts. All come from the same traces as the rest of the page, both models side by side, no extra runs. Each has a "How this was worked out" note underneath.</p>
+
+    <h3>1. The router knows what you are talking about</h3>
+    <p>Show the routing of one answer, nothing else, and ask which of the 64 topics it was. Using all layers, the right topic comes out for <span class="fnum">76%</span> of prompts in Flash-Next and <span class="fnum">78%</span> in Qwen4, and the right family (code, languages, data formats, subjects, writing styles) for <span class="fnum">94%</span> and <span class="fnum">95%</span>. Random guessing gets 1.6%. When the guess is wrong it is usually a near miss: JavaScript for TypeScript, Ukrainian for Russian, YAML for JSON.</p>
+    <p>Data formats are the exception. At the best single layer only 10% (Flash-Next) and 32% (Qwen4) of JSON, YAML, XML, CSV and Markdown-table answers get the exact format right, against 80–99% for every other family. The models route all structured data through largely the same experts.</p>
+    <details class="how"><summary>How this was worked out</summary>
+      <ol>
+        <li>Each answer becomes a fingerprint: for every layer, the share of its routing that went to each expert (48 × 512 numbers for Flash-Next, 40 × 256 for Qwen4).</li>
+        <li>Each topic's fingerprint is the sum of its 8 answers'. To test one answer, it is first removed from its own topic, so it can never match itself (leave-one-out).</li>
+        <li>The guess is the topic whose fingerprint points the most in the same direction (cosine similarity). This is the simplest classifier there is: no training, no tuned weights.</li>
+        <li>Control: the same test with the topic labels shuffled scores 1.6% and 1.6%, which is chance. The signal is in the routing, not in the method.</li>
+      </ol>
+      <p>Caveat: with 8 answers per topic each percentage has a margin of a few points. The 1.6% control and the 76–78% result are far apart; differences of 2–3 points between layers are not meaningful.</p>
+    </details>
+
+    <h3>2. The middle of the model forgets the topic, but not the kind of text</h3>
+    <p>The same test, one layer at a time. The topic is easy to read at the first layers and at the last ones, and drops to about 35–40% in the middle. The family stays readable everywhere: across the middle half of the model it is right <span class="fnum">88%</span> and <span class="fnum">89%</span> of the time, against <span class="fnum">45%</span> and <span class="fnum">48%</span> for the exact topic.</p>
+    <figure class="fig">
+        <svg viewBox="0 0 960 230" role="img" aria-label="Qwen3.8-Flash-Next: share of prompts whose topic can be read from one layer's routing, per layer. High at the first and last layers, about 35 to 40 percent in the middle; the right family is found 75 to 98 percent of the time at every layer." style="display:block;width:100%;height:auto;color:var(--text)" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="11.5" fill="currentColor">
+        <text x="56" y="12" font-weight="600" font-size="12.5">Qwen3.8-Flash-Next, 48 layers</text>
+        <rect x="188.9" y="22" width="264.6" height="168" fill="currentColor" fill-opacity="0.05"/>
+        <text x="321.1" y="166" text-anchor="middle" style="fill:var(--text-2)" font-size="10.5">L8–23</text>
+        <rect x="462.6" y="22" width="264.6" height="168" fill="currentColor" fill-opacity="0.05"/>
+        <text x="594.9" y="166" text-anchor="middle" style="fill:var(--text-2)" font-size="10.5">L24–39</text>
+        <text x="594.9" y="180" text-anchor="middle" style="fill:var(--text-2)" font-size="10.5">same shape as L8–23, r = 0.99</text>
+        <line x1="56" y1="190.0" x2="860" y2="190.0" stroke="currentColor" stroke-opacity="0.35"/>
+        <text x="48" y="194.0" text-anchor="end" style="fill:var(--text-3)" font-size="10.5">0%</text>
+        <line x1="56" y1="148.0" x2="860" y2="148.0" stroke="currentColor" stroke-opacity="0.12"/>
+        <text x="48" y="152.0" text-anchor="end" style="fill:var(--text-3)" font-size="10.5">25%</text>
+        <line x1="56" y1="106.0" x2="860" y2="106.0" stroke="currentColor" stroke-opacity="0.12"/>
+        <text x="48" y="110.0" text-anchor="end" style="fill:var(--text-3)" font-size="10.5">50%</text>
+        <line x1="56" y1="64.0" x2="860" y2="64.0" stroke="currentColor" stroke-opacity="0.12"/>
+        <text x="48" y="68.0" text-anchor="end" style="fill:var(--text-3)" font-size="10.5">75%</text>
+        <line x1="56" y1="22.0" x2="860" y2="22.0" stroke="currentColor" stroke-opacity="0.12"/>
+        <text x="48" y="26.0" text-anchor="end" style="fill:var(--text-3)" font-size="10.5">100%</text>
+        <line x1="56" y1="187.4" x2="860" y2="187.4" stroke="currentColor" stroke-opacity="0.6" stroke-dasharray="1 3"/>
+        <text x="868" y="191.4" style="fill:var(--text-3)" font-size="10.5">chance 1.6%</text>
+        <text x="56.0" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L0</text>
+        <text x="107.3" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L3</text>
+        <text x="175.7" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L7</text>
+        <text x="244.2" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L11</text>
+        <text x="312.6" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L15</text>
+        <text x="381.0" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L19</text>
+        <text x="449.4" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L23</text>
+        <text x="517.9" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L27</text>
+        <text x="586.3" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L31</text>
+        <text x="654.7" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L35</text>
+        <text x="723.1" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L39</text>
+        <text x="791.6" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L43</text>
+        <text x="860.0" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L47</text>
+        <polyline points="56.0,28.9 73.1,26.6 90.2,28.9 107.3,39.1 124.4,33.2 141.5,30.2 158.6,31.2 175.7,36.4 192.9,39.1 210.0,54.2 227.1,37.1 244.2,46.9 261.3,27.6 278.4,31.2 295.5,53.8 312.6,57.4 329.7,48.6 346.8,58.1 363.9,27.6 381.0,43.7 398.1,40.7 415.2,29.5 432.3,28.9 449.4,46.6 466.6,37.4 483.7,53.2 500.8,35.5 517.9,42.3 535.0,27.6 552.1,31.5 569.2,52.5 586.3,56.8 603.4,47.6 620.5,57.4 637.6,26.6 654.7,49.9 671.8,40.4 688.9,29.2 706.0,28.6 723.1,45.3 740.3,44.3 757.4,35.1 774.5,30.5 791.6,34.1 808.7,32.8 825.8,33.5 842.9,31.8 860.0,31.5" fill="none" stroke="var(--s-fam)" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+        <polyline points="56.0,53.2 73.1,74.8 90.2,88.0 107.3,57.4 124.4,85.0 141.5,97.8 158.6,91.6 175.7,105.3 192.9,127.7 210.0,129.0 227.1,125.0 244.2,128.6 261.3,98.1 278.4,133.2 295.5,129.3 312.6,128.3 329.7,127.7 346.8,134.5 363.9,95.8 381.0,108.0 398.1,95.5 415.2,66.3 432.3,58.4 449.4,115.2 466.6,124.7 483.7,126.7 500.8,123.1 517.9,126.0 535.0,99.8 552.1,135.5 569.2,129.6 586.3,127.7 603.4,126.7 620.5,129.6 637.6,92.2 654.7,100.1 671.8,92.9 688.9,64.7 706.0,54.8 723.1,108.3 740.3,81.7 757.4,65.3 774.5,60.7 791.6,59.7 808.7,51.2 825.8,55.1 842.9,52.5 860.0,60.1" fill="none" stroke="var(--s-fam)" stroke-width="2" stroke-linejoin="round"/>
+        <text x="868" y="64.1" font-size="10.5">exact topic</text>
+        <text x="868" y="25.5" style="fill:var(--text-2)" font-size="10.5">right family</text>
+        <rect x="47.4" y="22" width="17.1" height="168" fill="transparent"><title>L0: exact topic 81%, right family 96%</title></rect>
+        <rect x="64.6" y="22" width="17.1" height="168" fill="transparent"><title>L1: exact topic 69%, right family 97%</title></rect>
+        <rect x="81.7" y="22" width="17.1" height="168" fill="transparent"><title>L2: exact topic 61%, right family 96%</title></rect>
+        <rect x="98.8" y="22" width="17.1" height="168" fill="transparent"><title>L3: exact topic 79%, right family 90%</title></rect>
+        <rect x="115.9" y="22" width="17.1" height="168" fill="transparent"><title>L4: exact topic 62%, right family 93%</title></rect>
+        <rect x="133.0" y="22" width="17.1" height="168" fill="transparent"><title>L5: exact topic 55%, right family 95%</title></rect>
+        <rect x="150.1" y="22" width="17.1" height="168" fill="transparent"><title>L6: exact topic 59%, right family 95%</title></rect>
+        <rect x="167.2" y="22" width="17.1" height="168" fill="transparent"><title>L7: exact topic 50%, right family 91%</title></rect>
+        <rect x="184.3" y="22" width="17.1" height="168" fill="transparent"><title>L8: exact topic 37%, right family 90%</title></rect>
+        <rect x="201.4" y="22" width="17.1" height="168" fill="transparent"><title>L9: exact topic 36%, right family 81%</title></rect>
+        <rect x="218.5" y="22" width="17.1" height="168" fill="transparent"><title>L10: exact topic 39%, right family 91%</title></rect>
+        <rect x="235.6" y="22" width="17.1" height="168" fill="transparent"><title>L11: exact topic 37%, right family 85%</title></rect>
+        <rect x="252.7" y="22" width="17.1" height="168" fill="transparent"><title>L12: exact topic 55%, right family 97%</title></rect>
+        <rect x="269.8" y="22" width="17.1" height="168" fill="transparent"><title>L13: exact topic 34%, right family 95%</title></rect>
+        <rect x="286.9" y="22" width="17.1" height="168" fill="transparent"><title>L14: exact topic 36%, right family 81%</title></rect>
+        <rect x="304.0" y="22" width="17.1" height="168" fill="transparent"><title>L15: exact topic 37%, right family 79%</title></rect>
+        <rect x="321.1" y="22" width="17.1" height="168" fill="transparent"><title>L16: exact topic 37%, right family 84%</title></rect>
+        <rect x="338.3" y="22" width="17.1" height="168" fill="transparent"><title>L17: exact topic 33%, right family 79%</title></rect>
+        <rect x="355.4" y="22" width="17.1" height="168" fill="transparent"><title>L18: exact topic 56%, right family 97%</title></rect>
+        <rect x="372.5" y="22" width="17.1" height="168" fill="transparent"><title>L19: exact topic 49%, right family 87%</title></rect>
+        <rect x="389.6" y="22" width="17.1" height="168" fill="transparent"><title>L20: exact topic 56%, right family 89%</title></rect>
+        <rect x="406.7" y="22" width="17.1" height="168" fill="transparent"><title>L21: exact topic 74%, right family 96%</title></rect>
+        <rect x="423.8" y="22" width="17.1" height="168" fill="transparent"><title>L22: exact topic 78%, right family 96%</title></rect>
+        <rect x="440.9" y="22" width="17.1" height="168" fill="transparent"><title>L23: exact topic 45%, right family 85%</title></rect>
+        <rect x="458.0" y="22" width="17.1" height="168" fill="transparent"><title>L24: exact topic 39%, right family 91%</title></rect>
+        <rect x="475.1" y="22" width="17.1" height="168" fill="transparent"><title>L25: exact topic 38%, right family 81%</title></rect>
+        <rect x="492.2" y="22" width="17.1" height="168" fill="transparent"><title>L26: exact topic 40%, right family 92%</title></rect>
+        <rect x="509.3" y="22" width="17.1" height="168" fill="transparent"><title>L27: exact topic 38%, right family 88%</title></rect>
+        <rect x="526.4" y="22" width="17.1" height="168" fill="transparent"><title>L28: exact topic 54%, right family 97%</title></rect>
+        <rect x="543.5" y="22" width="17.1" height="168" fill="transparent"><title>L29: exact topic 32%, right family 94%</title></rect>
+        <rect x="560.6" y="22" width="17.1" height="168" fill="transparent"><title>L30: exact topic 36%, right family 82%</title></rect>
+        <rect x="577.7" y="22" width="17.1" height="168" fill="transparent"><title>L31: exact topic 37%, right family 79%</title></rect>
+        <rect x="594.9" y="22" width="17.1" height="168" fill="transparent"><title>L32: exact topic 38%, right family 85%</title></rect>
+        <rect x="612.0" y="22" width="17.1" height="168" fill="transparent"><title>L33: exact topic 36%, right family 79%</title></rect>
+        <rect x="629.1" y="22" width="17.1" height="168" fill="transparent"><title>L34: exact topic 58%, right family 97%</title></rect>
+        <rect x="646.2" y="22" width="17.1" height="168" fill="transparent"><title>L35: exact topic 54%, right family 83%</title></rect>
+        <rect x="663.3" y="22" width="17.1" height="168" fill="transparent"><title>L36: exact topic 58%, right family 89%</title></rect>
+        <rect x="680.4" y="22" width="17.1" height="168" fill="transparent"><title>L37: exact topic 75%, right family 96%</title></rect>
+        <rect x="697.5" y="22" width="17.1" height="168" fill="transparent"><title>L38: exact topic 80%, right family 96%</title></rect>
+        <rect x="714.6" y="22" width="17.1" height="168" fill="transparent"><title>L39: exact topic 49%, right family 86%</title></rect>
+        <rect x="731.7" y="22" width="17.1" height="168" fill="transparent"><title>L40: exact topic 64%, right family 87%</title></rect>
+        <rect x="748.8" y="22" width="17.1" height="168" fill="transparent"><title>L41: exact topic 74%, right family 92%</title></rect>
+        <rect x="765.9" y="22" width="17.1" height="168" fill="transparent"><title>L42: exact topic 77%, right family 95%</title></rect>
+        <rect x="783.0" y="22" width="17.1" height="168" fill="transparent"><title>L43: exact topic 78%, right family 93%</title></rect>
+        <rect x="800.1" y="22" width="17.1" height="168" fill="transparent"><title>L44: exact topic 83%, right family 94%</title></rect>
+        <rect x="817.2" y="22" width="17.1" height="168" fill="transparent"><title>L45: exact topic 80%, right family 93%</title></rect>
+        <rect x="834.3" y="22" width="17.1" height="168" fill="transparent"><title>L46: exact topic 82%, right family 94%</title></rect>
+        <rect x="851.4" y="22" width="17.1" height="168" fill="transparent"><title>L47: exact topic 77%, right family 94%</title></rect>
+        </svg>
+        <svg viewBox="0 0 960 230" role="img" aria-label="Qwen4-35B-A3B: share of prompts whose topic can be read from one layer's routing, per layer. High at the first and last layers, about 35 to 40 percent in the middle; the right family is found 75 to 98 percent of the time at every layer." style="display:block;width:100%;height:auto;color:var(--text)" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="11.5" fill="currentColor">
+        <text x="56" y="12" font-weight="600" font-size="12.5">Qwen4-35B-A3B, 40 layers</text>
+        <line x1="56" y1="190.0" x2="860" y2="190.0" stroke="currentColor" stroke-opacity="0.35"/>
+        <text x="48" y="194.0" text-anchor="end" style="fill:var(--text-3)" font-size="10.5">0%</text>
+        <line x1="56" y1="148.0" x2="860" y2="148.0" stroke="currentColor" stroke-opacity="0.12"/>
+        <text x="48" y="152.0" text-anchor="end" style="fill:var(--text-3)" font-size="10.5">25%</text>
+        <line x1="56" y1="106.0" x2="860" y2="106.0" stroke="currentColor" stroke-opacity="0.12"/>
+        <text x="48" y="110.0" text-anchor="end" style="fill:var(--text-3)" font-size="10.5">50%</text>
+        <line x1="56" y1="64.0" x2="860" y2="64.0" stroke="currentColor" stroke-opacity="0.12"/>
+        <text x="48" y="68.0" text-anchor="end" style="fill:var(--text-3)" font-size="10.5">75%</text>
+        <line x1="56" y1="22.0" x2="860" y2="22.0" stroke="currentColor" stroke-opacity="0.12"/>
+        <text x="48" y="26.0" text-anchor="end" style="fill:var(--text-3)" font-size="10.5">100%</text>
+        <line x1="56" y1="187.4" x2="860" y2="187.4" stroke="currentColor" stroke-opacity="0.6" stroke-dasharray="1 3"/>
+        <text x="868" y="191.4" style="fill:var(--text-3)" font-size="10.5">chance 1.6%</text>
+        <text x="56.0" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L0</text>
+        <text x="117.8" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L3</text>
+        <text x="200.3" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L7</text>
+        <text x="282.8" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L11</text>
+        <text x="365.2" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L15</text>
+        <text x="447.7" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L19</text>
+        <text x="530.2" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L23</text>
+        <text x="612.6" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L27</text>
+        <text x="695.1" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L31</text>
+        <text x="777.5" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L35</text>
+        <text x="860.0" y="206" text-anchor="middle" style="fill:var(--text-3)" font-size="10.5">L39</text>
+        <polyline points="56.0,30.5 76.6,29.5 97.2,27.2 117.8,27.2 138.5,33.8 159.1,32.5 179.7,42.0 200.3,50.5 220.9,43.0 241.5,41.4 262.2,48.2 282.8,35.8 303.4,31.5 324.0,32.2 344.6,29.2 365.2,48.2 385.8,42.0 406.5,49.6 427.1,29.5 447.7,66.3 468.3,54.8 488.9,52.8 509.5,25.0 530.2,27.6 550.8,52.5 571.4,43.3 592.0,28.6 612.6,44.6 633.2,35.1 653.8,34.5 674.5,32.8 695.1,36.1 715.7,35.1 736.3,33.8 756.9,34.1 777.5,32.8 798.2,32.8 818.8,30.2 839.4,28.2 860.0,29.2" fill="none" stroke="var(--accent)" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+        <polyline points="56.0,45.0 76.6,78.4 97.2,74.8 117.8,44.6 138.5,89.9 159.1,99.1 179.7,117.5 200.3,118.5 220.9,125.4 241.5,126.0 262.2,131.3 282.8,131.9 303.4,130.3 324.0,127.7 344.6,92.2 365.2,126.3 385.8,123.7 406.5,128.6 427.1,87.3 447.7,130.0 468.3,126.0 488.9,124.0 509.5,109.3 530.2,103.4 550.8,116.8 571.4,90.6 592.0,80.1 612.6,92.9 633.2,77.8 653.8,57.8 674.5,63.0 695.1,91.2 715.7,80.1 736.3,67.9 756.9,65.0 777.5,61.7 798.2,65.3 818.8,54.5 839.4,49.9 860.0,53.2" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
+        <text x="868" y="57.2" font-size="10.5">exact topic</text>
+        <text x="868" y="23.2" style="fill:var(--text-2)" font-size="10.5">right family</text>
+        <rect x="45.7" y="22" width="20.6" height="168" fill="transparent"><title>L0: exact topic 86%, right family 95%</title></rect>
+        <rect x="66.3" y="22" width="20.6" height="168" fill="transparent"><title>L1: exact topic 66%, right family 96%</title></rect>
+        <rect x="86.9" y="22" width="20.6" height="168" fill="transparent"><title>L2: exact topic 69%, right family 97%</title></rect>
+        <rect x="107.5" y="22" width="20.6" height="168" fill="transparent"><title>L3: exact topic 87%, right family 97%</title></rect>
+        <rect x="128.2" y="22" width="20.6" height="168" fill="transparent"><title>L4: exact topic 60%, right family 93%</title></rect>
+        <rect x="148.8" y="22" width="20.6" height="168" fill="transparent"><title>L5: exact topic 54%, right family 94%</title></rect>
+        <rect x="169.4" y="22" width="20.6" height="168" fill="transparent"><title>L6: exact topic 43%, right family 88%</title></rect>
+        <rect x="190.0" y="22" width="20.6" height="168" fill="transparent"><title>L7: exact topic 43%, right family 83%</title></rect>
+        <rect x="210.6" y="22" width="20.6" height="168" fill="transparent"><title>L8: exact topic 38%, right family 88%</title></rect>
+        <rect x="231.2" y="22" width="20.6" height="168" fill="transparent"><title>L9: exact topic 38%, right family 88%</title></rect>
+        <rect x="251.8" y="22" width="20.6" height="168" fill="transparent"><title>L10: exact topic 35%, right family 84%</title></rect>
+        <rect x="272.5" y="22" width="20.6" height="168" fill="transparent"><title>L11: exact topic 35%, right family 92%</title></rect>
+        <rect x="293.1" y="22" width="20.6" height="168" fill="transparent"><title>L12: exact topic 36%, right family 94%</title></rect>
+        <rect x="313.7" y="22" width="20.6" height="168" fill="transparent"><title>L13: exact topic 37%, right family 94%</title></rect>
+        <rect x="334.3" y="22" width="20.6" height="168" fill="transparent"><title>L14: exact topic 58%, right family 96%</title></rect>
+        <rect x="354.9" y="22" width="20.6" height="168" fill="transparent"><title>L15: exact topic 38%, right family 84%</title></rect>
+        <rect x="375.5" y="22" width="20.6" height="168" fill="transparent"><title>L16: exact topic 39%, right family 88%</title></rect>
+        <rect x="396.2" y="22" width="20.6" height="168" fill="transparent"><title>L17: exact topic 37%, right family 84%</title></rect>
+        <rect x="416.8" y="22" width="20.6" height="168" fill="transparent"><title>L18: exact topic 61%, right family 96%</title></rect>
+        <rect x="437.4" y="22" width="20.6" height="168" fill="transparent"><title>L19: exact topic 36%, right family 74%</title></rect>
+        <rect x="458.0" y="22" width="20.6" height="168" fill="transparent"><title>L20: exact topic 38%, right family 80%</title></rect>
+        <rect x="478.6" y="22" width="20.6" height="168" fill="transparent"><title>L21: exact topic 39%, right family 82%</title></rect>
+        <rect x="499.2" y="22" width="20.6" height="168" fill="transparent"><title>L22: exact topic 48%, right family 98%</title></rect>
+        <rect x="519.8" y="22" width="20.6" height="168" fill="transparent"><title>L23: exact topic 52%, right family 97%</title></rect>
+        <rect x="540.5" y="22" width="20.6" height="168" fill="transparent"><title>L24: exact topic 44%, right family 82%</title></rect>
+        <rect x="561.1" y="22" width="20.6" height="168" fill="transparent"><title>L25: exact topic 59%, right family 87%</title></rect>
+        <rect x="581.7" y="22" width="20.6" height="168" fill="transparent"><title>L26: exact topic 65%, right family 96%</title></rect>
+        <rect x="602.3" y="22" width="20.6" height="168" fill="transparent"><title>L27: exact topic 58%, right family 87%</title></rect>
+        <rect x="622.9" y="22" width="20.6" height="168" fill="transparent"><title>L28: exact topic 67%, right family 92%</title></rect>
+        <rect x="643.5" y="22" width="20.6" height="168" fill="transparent"><title>L29: exact topic 79%, right family 93%</title></rect>
+        <rect x="664.2" y="22" width="20.6" height="168" fill="transparent"><title>L30: exact topic 76%, right family 94%</title></rect>
+        <rect x="684.8" y="22" width="20.6" height="168" fill="transparent"><title>L31: exact topic 59%, right family 92%</title></rect>
+        <rect x="705.4" y="22" width="20.6" height="168" fill="transparent"><title>L32: exact topic 65%, right family 92%</title></rect>
+        <rect x="726.0" y="22" width="20.6" height="168" fill="transparent"><title>L33: exact topic 73%, right family 93%</title></rect>
+        <rect x="746.6" y="22" width="20.6" height="168" fill="transparent"><title>L34: exact topic 74%, right family 93%</title></rect>
+        <rect x="767.2" y="22" width="20.6" height="168" fill="transparent"><title>L35: exact topic 76%, right family 94%</title></rect>
+        <rect x="787.8" y="22" width="20.6" height="168" fill="transparent"><title>L36: exact topic 74%, right family 94%</title></rect>
+        <rect x="808.5" y="22" width="20.6" height="168" fill="transparent"><title>L37: exact topic 81%, right family 95%</title></rect>
+        <rect x="829.1" y="22" width="20.6" height="168" fill="transparent"><title>L38: exact topic 83%, right family 96%</title></rect>
+        <rect x="849.7" y="22" width="20.6" height="168" fill="transparent"><title>L39: exact topic 81%, right family 96%</title></rect>
+        </svg>
+      <figcaption><b>Figure 2.</b> Share of answers whose topic (solid) or family (dashed) can be read from one layer's routing, per layer. Chance is 1.6%. Hover a layer for its values. In Flash-Next the curve over layers 24–39 repeats the curve over layers 8–23.</figcaption>
+    </figure>
+    <p>A likely reading. Early layers route on the tokens themselves: Polish words and PHP code look nothing alike, so the topic is obvious. The last layers route on what to write next, which again depends on the topic. The middle works on a more abstract level, where experts are shared between related topics: in the middle layers the classifier mixes up Japanese and Korean, Dutch and German, Russian and Ukrainian, C# and Java, C and C++. This matches what other interpretability work finds with different methods, here seen in the router alone.</p>
+    <details class="how"><summary>How this was worked out</summary>
+      <ul>
+        <li>The classifier from finding 1, run on each layer separately. "Right family" counts a guess as correct when it lands in the same of the five families.</li>
+        <li>The middle half is layers 12–35 of Flash-Next and 10–29 of Qwen4.</li>
+        <li>The most frequent mix-ups were counted at layer 24 of Flash-Next (Japanese ↔ Korean, Hindi ↔ Turkish, CSV ↔ Markdown table, Dutch ↔ German, Russian ↔ Ukrainian) and layer 20 of Qwen4 (JavaScript ↔ TypeScript, C# ↔ Java, PHP ↔ Ruby, Math latex ↔ Math plain, C ↔ C++). 85% and 68% of the wrong guesses there stay in the right family.</li>
+        <li>That early layers route on tokens and late layers on the output is an interpretation. The traces count expert picks per answer, not per token, so they cannot show which token drove which pick.</li>
+      </ul>
+    </details>
+
+    <h3>3. Flash-Next's copied layers repeat in a second measurement</h3>
+    <p>The Differences tab shows that expert E at layer L in Flash-Next does the same job as expert E at L+16, for layers 8–23. That test used the expert labels. The curve above is a different measurement, made without any labels, and it shows the same copy: the topic-readability curve over layers 24–39 follows the one over layers 8–23 at <span class="fnum">r = 0.99</span>. No other offset comes close (the next best is 0.58). Qwen4's curve has no repeat: its best offset reaches 0.36. Two independent measurements now point to the same 16-layer block appearing twice in Flash-Next.</p>
+    <details class="how"><summary>How this was worked out</summary>
+      <ul>
+        <li>Flash-Next: the Pearson correlation between the per-layer accuracy over layers 8–23 and the same 16 values shifted by k layers, for every k from 1 to 24. k = 16 gives 0.99; the runner-up, k = 22, gives 0.58.</li>
+        <li>Qwen4: the same test on a 12-layer window (layers 4–15), shifted by 1 to 24. The best k reaches 0.36.</li>
+        <li>16 values is a short series, so r alone would be weak evidence. What makes it convincing is that the peak falls at exactly the offset the label test found, and nowhere else.</li>
+      </ul>
+    </details>
+
+    <h3>4. Routing rebuilds the family tree of languages</h3>
+    <p>Nobody told either model which languages are related. Yet their routing puts Polish next to Czech, Ukrainian and Russian, Dutch next to German and Swedish, and C next to C++. Both models agree, as the table shows. The most interesting case is Japanese. Its closest match is Korean in both models, then Turkish. Chinese, whose characters Japanese writing borrows, only comes 3rd in Flash-Next and 4th in Qwen4. Japanese, Korean and Turkish share no script, but they share grammar: the verb goes last, and words are built by stacking suffixes.</p>
+    <div class="tablescroll"><table class="cmp">
+      <thead><tr><th>Topic</th><th>Closest in Qwen3.8-Flash-Next</th><th>Closest in Qwen4-35B-A3B</th></tr></thead>
+      <tbody>
+        <tr><td>Japanese</td><td>Korean, Turkish, Chinese</td><td>Korean, Turkish, Hindi</td></tr><tr><td>Korean</td><td>Japanese, Turkish, Hindi</td><td>Japanese, Turkish, Hindi</td></tr><tr><td>Polish</td><td>Czech, Ukrainian, Russian</td><td>Czech, Ukrainian, Russian</td></tr><tr><td>Dutch</td><td>German, Swedish, Czech</td><td>German, Swedish, Czech</td></tr><tr><td>Arabic</td><td>Hindi, Turkish, English</td><td>Hindi, Turkish, Italian</td></tr><tr><td>PHP</td><td>Ruby, Lua, JavaScript</td><td>Ruby, Lua, JavaScript</td></tr><tr><td>Python</td><td>Ruby, JavaScript, Lua</td><td>JavaScript, TypeScript, Go</td></tr><tr><td>C</td><td>C++, Go, Lua</td><td>C++, Go, Rust</td></tr><tr><td>JSON</td><td>YAML, XML, Markdown table</td><td>YAML, XML, Markdown table</td></tr>
+      </tbody>
+    </table></div>
+    <details class="how"><summary>How this was worked out</summary>
+      <ul>
+        <li>For each topic: its average routing over all layers and experts, minus the average of all 64 topics, so that only what makes the topic different is left. Topics are then compared by cosine similarity. This is the same measure as the topic map on the Differences tab.</li>
+        <li>Every language got the same 8 prompts, in English, each asking for the whole answer in that language (a city's history, a fisherman's story, a winter day, …). Only the answers are traced, so the subjects are identical and the language is the only thing that changes.</li>
+        <li>Be careful with the reading. "Japanese routes like Turkish" means the two use many of the same experts. It is not a claim about language history, and it could partly come from how much of each language the models saw in training. Arabic, Hindi and Turkish form a group in both models, which may reflect that rather than grammar.</li>
+      </ul>
+    </details>
+
+    <h3>5. A fifth of the experts carry half the load</h3>
+    <p>Load balancing in training pushes the router to spread traffic, and it partly works. In both models, half of a layer's traffic goes to about <span class="fnum">22%</span> of its experts: 116 of 512 in Flash-Next and 56 of 256 in Qwen4, the same share at very different sizes. The first layer spreads the most (166 and 73 experts for half the traffic). About <span class="fnum">4%</span> of experts are nearly idle (under a tenth of the average traffic) and 18 (Flash-Next) and 14 (Qwen4) were not picked once in 512 answers. Idle on these prompts does not mean useless: they may serve topics these prompts did not cover.</p>
+    <details class="how"><summary>How this was worked out</summary>
+      <ul>
+        <li>All 512 answers' routing added up, per layer. Each layer's experts are sorted from busiest to quietest, and counted until they reach half the layer's traffic. The figure given is the median over layers.</li>
+        <li>"Nearly idle" means under 10% of the layer's average traffic per expert.</li>
+      </ul>
+    </details>
+  </section>
+
   <section data-tab="differences">
     <h2>Differences</h2>
     <p>The same 512 prompts, the same method, two models of different size and shape. Most of the structure carries over. The twin layers do not.</p>
@@ -724,7 +957,7 @@ section > p, section > ul, section > h2, section > h3, section > .prose, [data-o
     addEventListener("resize", () => { if (tab === "overview" && model) { drawAxes(); placePin(); } });
     const fromHash = () => {
       const [m, t] = (location.hash.slice(1) || "flash/overview").split("/");
-      setState(MODELS[m] ? m : "flash", ["overview", "differences", "methodology"].includes(t) ? t : "overview", false);
+      setState(MODELS[m] ? m : "flash", ["overview", "findings", "differences", "methodology"].includes(t) ? t : "overview", false);
     };
     addEventListener("hashchange", fromHash);
     fromHash();
