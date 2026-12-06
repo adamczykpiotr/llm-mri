@@ -17,7 +17,7 @@ Which experts light up inside a mixture-of-experts (MoE) LLM, and for what? A br
 ## Findings
 
 - **Flash-Next was grown by copying layers; Qwen4 was not.** In Flash-Next, expert E at layer L does the same job as expert E at L+16 for layers 8–23 (82–93% label match, ~4% at any other offset), and their router weights match (cosine 0.84–0.93 vs ~0.3). That fits depth up-scaling. Qwen4-35B-A3B shows no such copy.
-- **Experts specialise, well beyond chance.** About 40% of routed experts have one clear topic. With shuffled topic labels the same rules find 0.1–0.2%. The sharpest are near-exclusive (Flash-Next L47.E174 on Dutch, Qwen4 L19.E62 on HTML/CSS); their "948×" and "362×" depend on a smoothing constant, so treat them as a ranking.
+- **Experts specialise, well beyond chance.** About 40% of routed experts have one clear topic. With shuffled topic labels the same rules find 0.1–0.3%. The sharpest are near-exclusive (Flash-Next L47.E174 on Dutch, Qwen4 L19.E62 on HTML/CSS); their "948×" and "362×" depend on a smoothing constant, so treat them as a ranking.
 - **Routing tracks content, not only language.** For an answer in Japanese, the answer with the most similar routing is often the same story in another language (68% in Flash-Next, 42% in Qwen4). Routing carries the topic about as well as the raw text does (76–78% vs 82–83% on 64 topics), and better on subjects (96% vs 72–75%).
 - **The middle of the model forgets the topic, not the kind of text.** Per layer, the topic is easy to read at the start and end and drops to 35–40% in the middle, while the family stays at about 88%.
 - **Language neighbours follow the family tree.** Polish sits next to Czech, Ukrainian and Russian, Dutch next to German and Swedish, Japanese next to Korean, then Turkish.
